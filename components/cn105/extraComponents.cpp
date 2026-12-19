@@ -168,13 +168,6 @@ void CN105Climate::set_functions_set_button(FunctionsButton* Button) {
     this->Functions_set_button_ = Button;
     this->Functions_set_button_->setCallbackFunction([this]() {
 
-        if (!this->functions.isValid()) {
-            if (this->Functions_sensor_ != nullptr) {
-                this->Functions_sensor_->publish_state("Please get the functions first.");
-            }
-            return;
-        }
-
         ESP_LOGI(LOG_CYCLE_TAG, "Setting code %i to value %i", this->functions_code_, this->functions_value_);
         if (!this->functions.setValue(this->functions_code_, this->functions_value_)) {
             // out of range, or a code this unit's table does not hold: it could never be written, so do
