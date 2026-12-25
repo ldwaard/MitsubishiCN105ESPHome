@@ -1,4 +1,5 @@
 #include "cn105.h"
+#include "capabilities.h"
 
 #include <cmath>
 #include <map>
@@ -285,6 +286,10 @@ void CN105Climate::onHandshakeEvent(cn105::HandshakeEvent event) {
             this->profile_->name(),
             this->parser_.command());
         this->cacheInstallerConnectReply();
+        if (!cn105::log_capabilities(this->parser_.data(), this->parser_.data_length(),
+                [](const char* line) { ESP_LOGI(LOG_CONN_TAG, "%s", line); })) {
+            ESP_LOGW(LOG_CONN_TAG, "Installer reply had no 0xC9 capability data");
+        }
         break;
     case HandshakeEvent::UNEXPECTED_STANDARD:
         ESP_LOGW(LOG_CONN_TAG, "Ignoring stray standard handshake reply (0x7A) from %s: no CONNECT (0x5A) pending", this->profile_->name());
