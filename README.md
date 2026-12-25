@@ -264,6 +264,34 @@ Handshake replies that do not answer the pending CONNECT (a `0x7A` after `0x5B`,
 > [!NOTE]
 > **Behaviour change for existing `installer_mode` users.** Earlier versions sent `0x5B` *instead of* `0x5A`, and went back to `0x5A` if the unit did not answer within 10 s. The component now always sends `0x5A` first and uses `0x5B` only as an upgrade, with a 5 s fallback. A unit that ignores `0x5B` therefore ends up on a working standard session without a reconnect. It is not yet documented which units need `0x5B` to follow `0x5A` rather than replace it. If `installer_mode` worked for you before and no longer does, please open an issue with your model and the `CN105_CONN` logs (set `CN105_CONN: DEBUG`).
 
+#### Capability logging
+
+With `installer_mode: true`, the component logs the capabilities the unit reports in its `0x7B` reply, each time the installer session is established. Heat pump profile only: Lossnay does not support `installer_mode`. No extra request is sent. The lines appear at `INFO` level under the `CN105_CONN` tag (example from a PAA-A36BA1 reply):
+
+```text
+Capabilities reported by unit, raw: C9 03 00 20 00 0A 07 01 EC 25 A6 BC 94 B8 A6 B8
+  Heat: yes
+  Dry: yes
+  Fan-only: yes
+  Auto fan speed: yes
+  Vertical vane: no
+  Vane swing: no
+  Installer settings: yes
+  Test mode: yes
+  Dry temperature: yes
+  Status display: yes
+  Fan speeds: 2
+  Cool/dry setpoint: 19.0 to 30.0 C
+  Heat setpoint: 10.0 to 28.0 C
+  Auto setpoint: 19.0 to 28.0 C
+```
+
+- The bit meanings come from community reverse-engineering, not Mitsubishi documentation.
+- A unit may report something it does not accept. For example, one SEZ-KD25VAQ owner found it would not accept the highest fan speed.
+- If there is no capability output, `installer_mode` may be off, or the unit may not have answered `0x5B`. This does not mean a feature is unsupported.
+- The output is for information only; it does not change your `supports:` configuration.
+- The reply is logged once per connection, so a log viewer that attaches later may miss it. `connection_bootstrap_delay` can give it time to attach.
+
 `restore_state_after_functions` protects against units that power themselves off after a Function Settings read or write (`hardware_settings`, or the functions get/set buttons). When it is enabled, the component reads the unit's settings right before the access and remembers whether the unit was **on**. Right after the last functions packet, if the unit was on, it sends a power-on command: the access is assumed to have switched the unit off. A unit that was off is left off. Default is `false`; set it to `true` to enable. See [Restoring the unit state after a functions access](#restoring-the-unit-state-after-a-functions-access).
 
 `fahrenheit_compatibility` improves compatibility with HomeAssistant installations using Fahrenheit units. Mitsubishi uses a custom lookup table to convert F to C which doesn't correspond to the actual math in all cases. This can result in external thermostats and HomeAssistant "disagreeing" on what the current setpoint is. Setting this value to `standard` (or `alt` for alternative conversion tables) forces the component to use the same lookup tables, resulting in more consistent display of setpoints. For MSZ-A24NA and similar units, use `msz_a24na` to use the MSZ-A24NA Fahrenheit-to-Celsius table. Recommended for Fahrenheit users. (See https://github.com/MitsubishiCN105ESPHome/MitsubishiCN105ESPHome/pull/298.)

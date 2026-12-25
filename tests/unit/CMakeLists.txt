@@ -64,6 +64,7 @@ add_executable(cn105_tests
     test_pac_frame_gate.cpp
     test_pac_passthrough_logic.cpp
     test_pac_passthrough_bus.cpp
+    test_capabilities.cpp
 )
 
 target_link_libraries(cn105_tests
