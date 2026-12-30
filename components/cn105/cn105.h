@@ -31,6 +31,7 @@
 #include "info_request.h"
 #include "request_scheduler.h"
 #include "connect_handshake.h"
+#include "capabilities.h"
 #include "bus_gate.h"
 #include "functions_restore.h"
 #include "functions_sequence.h"
@@ -71,6 +72,9 @@ namespace esphome {
     public:
 
         CN105Climate(uart::UARTComponent* hw_serial, bool lossnay = false);
+
+        // Empty until an installer session has reported capabilities (needs installer_mode).
+        const std::optional<cn105::Capabilities>& get_capabilities() const { return this->capabilities_; }
 
         // Expose the existing polling-cycle state to ESPHome lambda conditions.
         bool isCycleRunning() { return this->loopCycle.isCycleRunning(); }
@@ -513,6 +517,8 @@ namespace esphome {
 
         // Orchestrateur des requêtes INFO
         RequestScheduler scheduler_;
+        // Unit capabilities from the installer handshake; see get_capabilities().
+        std::optional<cn105::Capabilities> capabilities_;
         // CONNECT handshake (0x5A, optional installer 0x5B): flags, timers, decisions
         cn105::ConnectHandshake handshake_;
         void registerInfoRequests();

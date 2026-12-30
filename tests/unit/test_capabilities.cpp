@@ -20,7 +20,9 @@ const Payload MSZ_GE35VA = {0xC9, 0x03, 0x00, 0x09, 0x04, 0x14, 0x07, 0x75, 0, 0
 
 std::vector<std::string> decode(const Payload& p) {
     std::vector<std::string> lines;
-    EXPECT_TRUE(esphome::cn105::log_capabilities(p.data(), p.size(), [&](const char* l) { lines.emplace_back(l); }));
+    const auto caps = esphome::cn105::decode_capabilities(p.data(), p.size());
+    EXPECT_TRUE(caps.has_value());
+    if (caps) esphome::cn105::log_capabilities(*caps, [&](const char* l) { lines.emplace_back(l); });
     return lines;
 }
 
@@ -72,17 +74,29 @@ TEST(Capabilities, UnknownFanBits) {
     p[7] |= 0x10;
     p[9] |= 0x02;  // bits A and C: not in the known table
     EXPECT_TRUE(has(decode(p), "  Fan speeds: unknown (bits 5)"));
+    const auto c = esphome::cn105::decode_capabilities(p.data(), p.size());
+    ASSERT_TRUE(c);
+    EXPECT_EQ(c->fan_speeds, 0);
 }
 
 TEST(Capabilities, RejectsOtherPayloads) {
-    int calls = 0;
-    auto count = [&](const char*) { calls++; };
     Payload other = PAA_A36BA1;
     other[0] = 0xCD;
-    EXPECT_FALSE(esphome::cn105::log_capabilities(other.data(), other.size(), count));
-    EXPECT_FALSE(esphome::cn105::log_capabilities(PAA_A36BA1.data(), 15, count));
-    EXPECT_FALSE(esphome::cn105::log_capabilities(nullptr, 16, count));
-    EXPECT_EQ(calls, 0);
+    EXPECT_FALSE(esphome::cn105::decode_capabilities(other.data(), other.size()));
+    EXPECT_FALSE(esphome::cn105::decode_capabilities(PAA_A36BA1.data(), 15));
+    EXPECT_FALSE(esphome::cn105::decode_capabilities(nullptr, 16));
+}
+
+TEST(Capabilities, FieldsAreAccessible) {
+    const auto c = esphome::cn105::decode_capabilities(PAA_A36BA1.data(), PAA_A36BA1.size());
+    ASSERT_TRUE(c);
+    EXPECT_TRUE(c->heat);
+    EXPECT_FALSE(c->vertical_vane);
+    EXPECT_EQ(c->fan_speeds, 2);
+    ASSERT_TRUE(c->heat_setpoint);
+    EXPECT_FLOAT_EQ(c->heat_setpoint->min, 10.0f);
+    EXPECT_FLOAT_EQ(c->heat_setpoint->max, 28.0f);
+    EXPECT_EQ(c->raw, PAA_A36BA1);
 }
 
 }  // namespace

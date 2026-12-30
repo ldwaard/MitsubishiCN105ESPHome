@@ -269,6 +269,8 @@ void CN105Climate::onHandshakeEvent(cn105::HandshakeEvent event) {
         this->loopCycle.lastCompleteCycleMs = CUSTOM_MILLIS;
         // Reset cached settings so the first read after reconnect performs a full sync.
         this->currentSettings.resetSettings();
+        // Filled again if this session gets an installer reply.
+        this->capabilities_.reset();
         this->currentRunStates.resetSettings();
         this->scheduler_.reset_pending();
         this->profile_->reset();
@@ -286,8 +288,11 @@ void CN105Climate::onHandshakeEvent(cn105::HandshakeEvent event) {
             this->profile_->name(),
             this->parser_.command());
         this->cacheInstallerConnectReply();
-        if (!cn105::log_capabilities(this->parser_.data(), this->parser_.data_length(),
-                [](const char* line) { ESP_LOGI(LOG_CONN_TAG, "%s", line); })) {
+        this->capabilities_ = cn105::decode_capabilities(this->parser_.data(), this->parser_.data_length());
+        if (this->capabilities_) {
+            cn105::log_capabilities(*this->capabilities_,
+                [](const char* line) { ESP_LOGI(LOG_CONN_TAG, "%s", line); });
+        } else {
             ESP_LOGW(LOG_CONN_TAG, "Installer reply had no 0xC9 capability data");
         }
         break;
